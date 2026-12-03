@@ -20,6 +20,11 @@
       </div>
 
       <label>
+        <span data-i18n="mode">Mode</span>
+        <select id="mode-select"></select>
+      </label>
+
+      <label>
         <span data-i18n="person_code">Person code</span>
         <select id="person-select"></select>
       </label>
@@ -29,7 +34,8 @@
         <select id="device-select"></select>
       </label>
 
-      <label>
+      <!-- Round: main mode only -->
+      <label id="round-field">
         <span data-i18n="round">Round</span>
         <select id="round-select"></select>
       </label>
@@ -49,13 +55,22 @@
         <div id="progress" class="progress">1 / 165</div>
       </div>
       <div class="label-box">
-        <span data-i18n="draw_this">Draw:</span>
+        <span id="draw-this" data-i18n="draw_this">Draw:</span>
         <strong id="symbol-label"></strong>
       </div>
     </header>
 
+    <!-- Scene mode only: the steps of the current canvas. The current step is marked with a color,
+         not with bold text, so the panel height never changes while the person draws. -->
+    <section id="step-panel" class="step-panel hidden">
+      <ol id="step-list"></ol>
+      <p id="hold-hint" class="note" data-i18n="hold_hint"></p>
+    </section>
+
     <div id="canvas-wrap" class="canvas-wrap">
       <canvas id="canvas"></canvas>
+      <!-- Scene mode, case 1: countdown of the long pause. Drawing is blocked while it runs. -->
+      <div id="timer-overlay" class="timer-overlay hidden"></div>
       <!-- Example picture in the top-right corner of the canvas. Touches go through it to the canvas
            (pointer-events: none); only the show/hide button catches taps. It is never drawn into the canvas. -->
       <div id="example-box" class="example-box hidden">
@@ -67,6 +82,9 @@
 
     <footer class="buttons">
       <button id="undo-btn" type="button" data-i18n="undo" disabled>Undo</button>
+      <!-- Scene mode only -->
+      <button id="redo-step-btn" type="button" class="hidden" data-i18n="redo_step" disabled>Redo step</button>
+      <button id="lasso-btn" type="button" class="hidden" data-i18n="lasso" disabled>Lasso</button>
       <button id="download-btn" type="button" data-i18n="download">Download</button>
       <button id="next-btn" type="button" class="primary" data-i18n="next" disabled>Next</button>
     </footer>

@@ -1,8 +1,8 @@
 // Circuit Symbol Collector - pieces 1 to 6: start screen, canvas that records strokes,
 // random page style, rendered picture, palm rejection (tablet + pen),
 // saving on the device (IndexedDB) and resume, example pictures with show/hide, short guide,
-// progress messages to the Google Sheet (piece 5), round 2 switch from the Sheet (piece 6).
-// Not done yet (later piece): scene mode.
+// progress messages to the Google Sheet (piece 5), round 2 switch from the Sheet (piece 6),
+// scene mode for the input-mode test set (piece 7).
 
 "use strict";
 
@@ -64,6 +64,43 @@ const PROGRESS_TIMEOUT_MS = 15000;
 const ROUND2_KEY = "round2Open";
 const ROUND2_TIMEOUT_MS = 15000;
 
+// ---------------------------------------------------------------- scene mode settings
+
+// Scene mode (requirements, section 8): the input-mode test set. P7 does not draw it.
+const SCENE_CODES = ["P1", "P2", "P3", "P4", "P5", "P6", "O1", "O2"];
+const SCENE_CASE_COUNT = 8;
+const SCENE_TOTAL = SCENE_CASE_COUNT * SYMBOLS.length;   // 88 canvases per person
+
+// Case 1: the long pause. It must be longer than the longest natural pause inside one drawing
+// in round 1 (8.3 s).
+const SCENE_LONG_PAUSE_MS = 12000;
+
+// Texts of case 2 (written next to the symbol) and case 4 (handwriting, then hold), 11 each.
+// Each canvas gets one, in random order. They are saved as "prompt".
+const SCENE_TEXTS_CASE2 = ["R1", "R2", "C1", "D1", "K1", "L1", "E1", "A1", "V1", "5V", "2A"];
+const SCENE_TEXTS_CASE4 = ["Ohm", "12 V", "I = 2A", "U = IR", "test", "note", "Bài 3", "mạch", "điện trở", "dòng điện", "ok"];
+// Doodles of case 5 (not circuit symbols). Some are round or boxy on purpose (hard cases).
+// The English name is saved as "prompt"; the screen shows the name in the page language.
+const SCENE_DOODLES = ["star", "heart", "cloud", "smiley_face", "spiral", "house", "flower", "sun", "tree", "fish", "zigzag"];
+
+// The steps of each case. kind: "ink" (the person draws), "timer" (wait, drawing blocked),
+// "lasso" (the person chooses the lasso and draws a loop). group: the symbol group of the strokes
+// drawn in this step (1 or 2), or null for ink that is not a symbol (text, wire, doodle).
+// The step texts are in TEXT[lang].scene_steps, in the same order.
+const SCENE_CASES = {
+  1: [{ kind: "ink", group: 1 }, { kind: "timer" }, { kind: "ink", group: 1 }],
+  2: [{ kind: "ink", group: null }, { kind: "ink", group: 1 }],
+  3: [{ kind: "ink", group: null }, { kind: "ink", group: 1 }],
+  4: [{ kind: "ink", group: null }],
+  5: [{ kind: "ink", group: null }],
+  6: [{ kind: "ink", group: 1 }],
+  7: [{ kind: "ink", group: 1 }, { kind: "ink", group: 2 }],
+  8: [{ kind: "ink", group: null }, { kind: "ink", group: 1 }, { kind: "lasso" }],
+};
+
+// Look of the lasso loop on screen (never saved as a stroke).
+const LASSO_COLOR = "#7e3f98";
+
 // ---------------------------------------------------------------- texts (Vietnamese is the default)
 
 const TEXT = {
@@ -106,6 +143,40 @@ const TEXT = {
     ],
     example_hide: "Ẩn mẫu",
     example_show: "Hiện mẫu",
+    // Scene mode
+    mode: "Chế độ",
+    mode_main: "Chính (vẽ ký hiệu)",
+    mode_scene: "Tình huống (theo từng bước)",
+    redo_step: "Làm lại bước",
+    lasso: "Khoanh vùng",
+    next_step: "Bước tiếp",
+    case_n: "Tình huống {n} / 8",
+    timer: "Chờ: {n} giây",
+    hold_hint: "\"Giữ yên bút\" = ở cuối nét, để bút hoặc ngón tay đứng yên khoảng 1 giây rồi mới nhấc lên.",
+    scene_guide_items: [
+      "Bạn vẽ 88 trang ngắn cho dự án của nhóm: ký hiệu mạch điện cùng với chữ, dây dẫn và nét vẽ khác. Mất khoảng 20–30 phút.",
+      "Chọn mã của bạn (trưởng nhóm đã gửi cho bạn) và thiết bị bạn đang dùng.",
+      "Làm theo các bước ở phía trên, lần lượt từng bước. Bấm \"Bước tiếp\" sau mỗi bước, và \"Tiếp\" ở bước cuối. Vẽ ký hiệu theo chiều ngang, như hình mẫu.",
+      "\"Giữ yên bút\" nghĩa là: ở cuối nét, để bút hoặc ngón tay đứng yên khoảng 1 giây rồi mới nhấc lên.",
+      "\"Hoàn tác\" xoá nét vẽ cuối cùng. \"Làm lại bước\" xoá mọi nét của bước đang làm.",
+      "Bạn có thể dừng bất cứ lúc nào. Để tiếp tục, hãy mở lại trang trên cùng thiết bị và cùng trình duyệt (không dùng chế độ riêng tư hoặc ẩn danh).",
+      "Cuối mỗi lần vẽ, bấm \"Tải xuống\" và tải tệp lên thư mục Google Drive của nhóm. Trên iPhone hoặc iPad, đừng để trang không dùng quá 7 ngày.",
+    ],
+    // {S}, {S1}, {S2}: symbol names; {text}: the text to write; {doodle}: the doodle.
+    scene_steps: {
+      1: ["Vẽ phần đầu của {S}, rồi nhấc bút lên.", "Chờ đến khi hết giờ.", "Vẽ nốt {S}, rồi giữ yên bút."],
+      2: ["Viết: {text}", "Vẽ {S} ngay cạnh chữ vừa viết, rồi giữ yên bút."],
+      3: ["Vẽ một đoạn dây dài, thẳng.", "Vẽ {S} ở đầu đoạn dây, rồi giữ yên bút."],
+      4: ["Viết: {text}. Ở cuối chữ cái cuối cùng, giữ yên bút khoảng 1 giây."],
+      5: ["Vẽ một hình nhỏ không phải ký hiệu mạch điện (ví dụ {doodle}), rồi giữ yên bút."],
+      6: ["Vẽ {S}. Ở cuối, giữ yên bút nhưng để tay hơi run một chút."],
+      7: ["Vẽ {S1}. Không giữ bút.", "Ngay sau đó, vẽ {S2} bên cạnh, rồi giữ yên bút."],
+      8: ["Vẽ một đoạn dây dài.", "Vẽ {S} trên đoạn dây. Không giữ bút.", "Bấm \"Khoanh vùng\" rồi vẽ một vòng quanh {S}. Vòng cắt qua đoạn dây cũng được."],
+    },
+    doodles: {
+      star: "ngôi sao", heart: "trái tim", cloud: "đám mây", smiley_face: "mặt cười", spiral: "hình xoắn ốc",
+      house: "ngôi nhà", flower: "bông hoa", sun: "mặt trời", tree: "cái cây", fish: "con cá", zigzag: "đường ziczac",
+    },
     devices: {
       tablet_pen: "Máy tính bảng + bút",
       tablet_finger: "Máy tính bảng + ngón tay",
@@ -166,6 +237,41 @@ const TEXT = {
     ],
     example_hide: "Hide example",
     example_show: "Show example",
+    // Scene mode
+    mode: "Mode",
+    mode_main: "Main (draw symbols)",
+    mode_scene: "Scene (step by step)",
+    redo_step: "Redo step",
+    lasso: "Lasso",
+    next_step: "Next step",
+    case_n: "Case {n} / 8",
+    timer: "Wait: {n} s",
+    hold_hint: "\"Hold\" = at the end of the line, keep your pen or finger still for about 1 second, then lift it.",
+    scene_guide_items: [
+      "You draw 88 short scenes for our project: circuit symbols together with text, wires and other ink. It takes about 20–30 minutes.",
+      "Choose your code (the team lead sent it to you) and the device you are using.",
+      "Follow the steps at the top, one by one. Press \"Next step\" after each step, and \"Next\" after the last step. Draw the symbols horizontally, as in the example picture.",
+      "\"Hold\" means: at the end of the line, keep your pen or finger still for about 1 second, then lift it.",
+      "\"Undo\" removes your last line. \"Redo step\" removes all lines of the current step.",
+      "You can stop at any time. To continue, open the page again on the same device and the same browser (not private or incognito mode).",
+      "At the end of each sitting, press \"Download\" and upload the file to the team's Google Drive folder. On iPhone or iPad, do not leave the page unused for more than 7 days.",
+    ],
+    // {aS}: symbol name with "a" or "an"; {S}, {S1}, {S2}: symbol names; {text}: the text to write;
+    // {doodle}: the doodle with "a".
+    scene_steps: {
+      1: ["Draw the first part of {aS}, then lift your pen.", "Wait until the timer ends.", "Finish the {S}, then hold."],
+      2: ["Write: {text}", "Draw {aS} right next to the text, then hold."],
+      3: ["Draw a long straight wire.", "Draw {aS} at the end of the wire, then hold."],
+      4: ["Write: {text}. At the end of the last letter, keep your pen still for about 1 second."],
+      5: ["Draw a small doodle that is not a circuit symbol (for example {doodle}), then hold."],
+      6: ["Draw {aS}. At the end, hold, but let your hand move a little."],
+      7: ["Draw {aS1}. Do not hold.", "Right after, draw {aS2} next to it, then hold."],
+      8: ["Draw a long wire.", "Draw {aS} on the wire. Do not hold.", "Choose the lasso and draw a loop around the {S}. It is OK if the loop crosses the wire."],
+    },
+    doodles: {
+      star: "a star", heart: "a heart", cloud: "a cloud", smiley_face: "a smiley face", spiral: "a spiral",
+      house: "a house", flower: "a flower", sun: "a sun", tree: "a tree", fish: "a fish", zigzag: "a zigzag",
+    },
     devices: {
       tablet_pen: "Tablet + pen",
       tablet_finger: "Tablet + finger",
@@ -195,14 +301,18 @@ let lang = "vi";
 try { lang = localStorage.getItem("lang") === "en" ? "en" : "vi"; } catch (e) { /* storage blocked: keep default */ }
 
 const session = {
+  mode: "main",     // "main" or "scene"
   person: "",
   devicePair: "",
-  round: 1,
-  order: [],        // mixed list of labels, TOTAL long
-  drawings: [],     // saved drawings (in memory only, for now)
+  round: 1,         // main mode only
+  order: [],        // main: mixed list of labels (165); scene: list of canvas plans (88), see makeScenePlan
+  drawings: [],     // saved drawings (main) or canvases (scene)
 };
 
-let current = null; // the drawing in progress: { startedAt, t0, canvas, strokes }
+// The drawing in progress: { startedAt, t0, canvas, pageStyle, strokes, undoCount, exampleSeen }.
+// Scene mode adds: step (index of the current step), lasso (the loop or null), lassoArmed.
+let current = null;
+let sceneTimer = null;       // scene mode, case 1: the countdown interval
 let activeStroke = null;     // the stroke being drawn right now
 let activePointerId = null;  // only one pointer is followed at a time
 let warnedThisSession = false;   // the closable device warning is shown at most once per session
@@ -240,6 +350,16 @@ function shuffle(list) {   // Fisher-Yates
   return a;
 }
 
+function isScene() { return session.mode === "scene"; }
+
+// Number of drawings (main) or canvases (scene) in the current session.
+function sessionTotal() { return isScene() ? SCENE_TOTAL : TOTAL; }
+
+// Fill {name} placeholders in a text.
+function fill(text, values) {
+  return text.replace(/\{(\w+)\}/g, (m, k) => (values[k] !== undefined ? values[k] : m));
+}
+
 // Saved device names are always English (requirements, section 7).
 function deviceFromPointerType(type) {
   if (type === "mouse") return "mouse";
@@ -268,7 +388,11 @@ let savedMeta = null;        // saved session of the person + round chosen on th
 let savedRound2 = false;     // the chosen person has a round 2 session saved on this device
 let refreshToken = 0;        // so that an old lookup cannot overwrite a newer one
 
-function sessionKey(person, round) { return person + "_r" + round; }
+// Main mode: one session per person + round (P3_r1). Scene mode: one session per person (O1_scene).
+// Drawing ids start with this key, for example P3_r1_0001 and O1_scene_001.
+function sessionKey(person, round, mode) {
+  return mode === "scene" ? person + "_scene" : person + "_r" + round;
+}
 
 function requestToPromise(req) {
   return new Promise((resolve, reject) => {
@@ -324,16 +448,17 @@ async function loadSession(key) {
 function persistDrawing(drawing) {
   if (!db || !storageOk) return;
   const meta = {
-    key: sessionKey(session.person, session.round),
-    mode: "main",
+    key: sessionKey(session.person, session.round, session.mode),
+    mode: session.mode,
     person: session.person,
     devicePair: session.devicePair,
-    round: session.round,
+    round: isScene() ? null : session.round,
     order: session.order,
     count: session.drawings.length,
     updatedAt: toLocalISO(new Date()),
   };
-  const last = { key: LAST_KEY, person: session.person, devicePair: session.devicePair, round: session.round };
+  const last = { key: LAST_KEY, mode: session.mode, person: session.person, devicePair: session.devicePair,
+    round: isScene() ? 1 : session.round };
   pendingSaves++;
   saveQueue = saveQueue.then(async () => {
     const tx = db.transaction([STORE_SESSIONS, STORE_DRAWINGS], "readwrite");
@@ -360,20 +485,21 @@ function updateStorageNotes() {
 // even if the team lead has closed round 2 again (user, 20 Nov).
 async function refreshSelection() {
   const token = ++refreshToken;
+  const mode = $("mode-select").value;
   const person = $("person-select").value;
   let r2 = null;
-  if (db && person) {
-    try { r2 = await getSessionRecord(sessionKey(person, 2)); } catch (e) { r2 = null; }
+  if (db && person && mode === "main") {
+    try { r2 = await getSessionRecord(sessionKey(person, 2, "main")); } catch (e) { r2 = null; }
   }
   if (token !== refreshToken) return;
   savedRound2 = !!r2;
   updateRoundOption();                     // may move the choice back to round 1
   const round = $("round-select").value;
   let meta = null;
-  if (round === "2") {
+  if (mode === "main" && round === "2") {
     meta = r2;
   } else if (db && person) {
-    try { meta = await getSessionRecord(sessionKey(person, round)); } catch (e) { meta = null; }
+    try { meta = await getSessionRecord(sessionKey(person, round, mode)); } catch (e) { meta = null; }
   }
   if (token !== refreshToken) return;
   if (!meta && savedMeta) $("device-select").value = "";   // do not keep the locked device of another session
@@ -391,7 +517,8 @@ function initStorage() {
       try {
         const last = await getSessionRecord(LAST_KEY);
         if (last && !$("person-select").value) {          // pre-fill with the last choice
-          if (PERSON_CODES.includes(last.person)) $("person-select").value = last.person;
+          if (last.mode === "scene") { $("mode-select").value = "scene"; fillSelects(); }
+          if (codesFor($("mode-select").value).includes(last.person)) $("person-select").value = last.person;
           if (DEVICE_PAIRS.includes(last.devicePair)) $("device-select").value = last.devicePair;
           $("round-select").value = String(last.round);   // refreshSelection moves it back to 1 if round 2 is not allowed
         }
@@ -424,10 +551,10 @@ function queueProgress() {
   if (!PROGRESS_URL) return;
   progressQueue.push({
     person: session.person,
-    mode: "main",
-    round: session.round,
+    mode: session.mode,
+    round: isScene() ? null : session.round,      // scene mode has no round
     count: session.drawings.length,
-    total: TOTAL,
+    total: sessionTotal(),
     time: toLocalISO(new Date()),
   });
   if (progressQueue.length > PROGRESS_QUEUE_MAX) progressQueue = progressQueue.slice(-PROGRESS_QUEUE_MAX);
@@ -522,21 +649,35 @@ function applyLanguage() {
   $("lang-btn").textContent = t.lang_button;
   fillSelects();
   updateStorageNotes();
-  if (!$("draw-screen").classList.contains("hidden")) showLabel();
+  if (!$("draw-screen").classList.contains("hidden")) {
+    showLabel();
+    // Scene mode: the step texts change length with the language, so fit the canvas again
+    // only if nothing is drawn yet (the saved coordinates must match the saved canvas size).
+    if (isScene() && current && current.strokes.length === 0 && !current.lasso && current.step === 0) newDrawing(true);
+  }
   renderGuide();
   updateExample();
   updateButtons();
 }
 
+function codesFor(mode) { return mode === "scene" ? SCENE_CODES : PERSON_CODES; }
+
 function fillSelects() {
   const t = TEXT[lang];
+  const mode = $("mode-select").value || "main";
   const person = $("person-select").value;
   const device = $("device-select").value;
 
+  $("mode-select").innerHTML = "";
+  $("mode-select").add(new Option(t.mode_main, "main"));
+  $("mode-select").add(new Option(t.mode_scene, "scene"));
+  $("mode-select").value = mode;
+  $("round-field").classList.toggle("hidden", mode === "scene");
+
   $("person-select").innerHTML = "";
   $("person-select").add(new Option(t.choose, ""));
-  PERSON_CODES.forEach((c) => $("person-select").add(new Option(c, c)));
-  $("person-select").value = person;
+  codesFor(mode).forEach((c) => $("person-select").add(new Option(c, c)));
+  $("person-select").value = codesFor(mode).includes(person) ? person : "";
 
   $("device-select").innerHTML = "";
   $("device-select").add(new Option(t.choose, ""));
@@ -558,7 +699,13 @@ function updateRoundOption() {
   const select = $("round-select");
   if (select.options.length > 1) select.options[1].disabled = !allowed;
   if (!allowed && select.value === "2") select.value = "1";
-  $("round-note").classList.toggle("hidden", allowed);
+  $("round-note").classList.toggle("hidden", allowed || $("mode-select").value === "scene");
+}
+
+// The mode changes the list of codes and hides the round in scene mode.
+function onModeChange() {
+  fillSelects();
+  refreshSelection();
 }
 
 // Start screen state. A saved session of the chosen person + round locks the device pair
@@ -576,19 +723,150 @@ function updateStartButton() {
   $("start-btn").textContent = savedMeta ? t.continue : t.start;
   const note = $("resume-note");
   note.classList.toggle("hidden", !savedMeta);
-  if (savedMeta) note.textContent = t.resume_note.replace("{n}", savedMeta.count).replace("{total}", TOTAL);
+  const total = $("mode-select").value === "scene" ? SCENE_TOTAL : TOTAL;
+  if (savedMeta) note.textContent = t.resume_note.replace("{n}", savedMeta.count).replace("{total}", total);
 }
 
 function showLabel() {
   const t = TEXT[lang];
   const i = session.drawings.length;
-  if (i >= TOTAL) {
+  const total = sessionTotal();
+  $("draw-this").classList.toggle("hidden", isScene());
+  $("step-panel").classList.toggle("hidden", !isScene());
+  $("redo-step-btn").classList.toggle("hidden", !isScene());
+  if (i >= total) {
     $("symbol-label").textContent = t.done;
-    $("progress").textContent = TOTAL + " / " + TOTAL;
+    $("progress").textContent = total + " / " + total;
+    $("draw-this").classList.add("hidden");
+    $("step-panel").classList.add("hidden");
+    $("lasso-btn").classList.add("hidden");
     return;
   }
-  $("symbol-label").textContent = t.symbols[session.order[i]];
-  $("progress").textContent = (i + 1) + " / " + TOTAL;
+  $("progress").textContent = (i + 1) + " / " + total;
+  if (isScene()) {
+    const plan = session.order[i];
+    $("symbol-label").textContent = t.case_n.replace("{n}", plan.case);
+    // The Lasso button is shown for the whole canvas of case 8 (it works only in the lasso step),
+    // so the button row does not change while the person draws.
+    $("lasso-btn").classList.toggle("hidden", plan.case !== 8);
+    renderSteps();
+  } else {
+    $("symbol-label").textContent = t.symbols[session.order[i]];
+    $("lasso-btn").classList.add("hidden");
+  }
+}
+
+// ---------------------------------------------------------------- scene mode: plan and steps
+
+// The 88 canvases of one person, case by case (case 1 first); inside each case the symbols,
+// texts and doodles are in random order. Case 7: the 11 symbols are shuffled and each one is
+// paired with the next one (the last with the first), so every symbol is S1 once and S2 once.
+function makeScenePlan() {
+  const plan = [];
+  for (let c = 1; c <= SCENE_CASE_COUNT; c++) {
+    const syms = shuffle(SYMBOLS);
+    const texts2 = shuffle(SCENE_TEXTS_CASE2);
+    const texts4 = shuffle(SCENE_TEXTS_CASE4);
+    const doodles = shuffle(SCENE_DOODLES);
+    const items = [];
+    for (let i = 0; i < SYMBOLS.length; i++) {
+      let symbols = [{ group: 1, label: syms[i] }];
+      let prompt = null;
+      if (c === 2) prompt = texts2[i];
+      if (c === 4) { symbols = []; prompt = texts4[i]; }
+      if (c === 5) { symbols = []; prompt = doodles[i]; }
+      if (c === 7) symbols = [{ group: 1, label: syms[i] }, { group: 2, label: syms[(i + 1) % syms.length] }];
+      items.push({ case: c, symbols: symbols, prompt: prompt });
+    }
+    plan.push(...(c === 7 ? shuffle(items) : items));   // case 7: the pairs in random order too
+  }
+  return plan;
+}
+
+function currentPlan() {
+  if (!isScene() || session.drawings.length >= SCENE_TOTAL) return null;
+  return session.order[session.drawings.length];
+}
+
+function currentSteps() {
+  const plan = currentPlan();
+  return plan ? SCENE_CASES[plan.case] : [];
+}
+
+function currentStepDef() {
+  if (!current) return null;
+  return currentSteps()[current.step] || null;
+}
+
+function isLastStep() { return !!current && current.step === currentSteps().length - 1; }
+
+// A symbol name inside a step text. English adds "a" or "an" for {aS}; Vietnamese starts lower case.
+function symbolName(label) {
+  const name = TEXT[lang].symbols[label];
+  return lang === "vi" ? name.charAt(0).toLowerCase() + name.slice(1) : name;
+}
+
+function withArticle(name) { return (/^[aeiou]/i.test(name) ? "an " : "a ") + name; }
+
+function stepTexts(plan) {
+  const t = TEXT[lang];
+  const values = {};
+  const s1 = plan.symbols[0] ? symbolName(plan.symbols[0].label) : "";
+  const s2 = plan.symbols[1] ? symbolName(plan.symbols[1].label) : "";
+  values.S = s1; values.aS = withArticle(s1);
+  values.S1 = s1; values.aS1 = withArticle(s1);
+  values.S2 = s2; values.aS2 = withArticle(s2);
+  values.text = plan.prompt || "";
+  values.doodle = plan.case === 5 ? t.doodles[plan.prompt] : "";
+  return t.scene_steps[plan.case].map((text) => fill(text, values));
+}
+
+// The step list: all steps of the canvas, the current one marked with a color.
+function renderSteps() {
+  const plan = currentPlan();
+  const list = $("step-list");
+  list.innerHTML = "";
+  if (!plan) return;
+  const step = current ? current.step : 0;
+  stepTexts(plan).forEach((text, k) => {
+    const li = document.createElement("li");
+    li.textContent = text;
+    if (k < step) li.className = "done";
+    if (k === step) li.className = "now";
+    list.appendChild(li);
+  });
+}
+
+// Strokes of the current step (scene mode).
+function stepHasInk() {
+  return !!current && current.strokes.some((s) => s.step === current.step + 1);
+}
+
+// Case 1: the long pause. Drawing is blocked; at the end, the next step starts by itself.
+function startSceneTimer() {
+  stopSceneTimer();
+  const end = performance.now() + SCENE_LONG_PAUSE_MS;
+  const overlay = $("timer-overlay");
+  const tick = () => {
+    const left = Math.max(0, end - performance.now());
+    overlay.textContent = TEXT[lang].timer.replace("{n}", Math.ceil(left / 1000));
+    if (left <= 0) {
+      stopSceneTimer();
+      current.step += 1;
+      renderSteps();
+      updateExample();
+      updateButtons();
+    }
+  };
+  overlay.classList.remove("hidden");
+  tick();
+  sceneTimer = setInterval(tick, 200);
+}
+
+function stopSceneTimer() {
+  if (sceneTimer) clearInterval(sceneTimer);
+  sceneTimer = null;
+  $("timer-overlay").classList.add("hidden");
 }
 
 // ---------------------------------------------------------------- example picture
@@ -610,9 +888,16 @@ function exampleOnScreen() {
     !$("draw-screen").classList.contains("hidden");
 }
 
+// The symbol whose example is shown. Scene mode: the symbol of the current step's group
+// (case 7: S1 in step 1, S2 in step 2), otherwise the canvas's symbol; none in cases 4 and 5.
 function currentLabel() {
-  if (!current || session.drawings.length >= TOTAL) return null;
-  return session.order[session.drawings.length];
+  if (!current || session.drawings.length >= sessionTotal()) return null;
+  if (!isScene()) return session.order[session.drawings.length];
+  const plan = currentPlan();
+  const def = currentStepDef();
+  const g = def && def.group ? plan.symbols.find((s) => s.group === def.group) : null;
+  const sym = g || plan.symbols[0];
+  return sym ? sym.label : null;
 }
 
 // Show the example of the current symbol, or the collapsed box, or nothing.
@@ -646,14 +931,18 @@ function onToggleExample() {
 function renderGuide() {
   const list = $("guide-list");
   list.innerHTML = "";
-  TEXT[lang].guide_items.forEach((text) => {
+  // The guide of the mode on screen: the drawing screen's mode, or the mode chosen on the start screen.
+  const onDraw = !$("draw-screen").classList.contains("hidden");
+  const mode = onDraw ? session.mode : $("mode-select").value;
+  const items = mode === "scene" ? TEXT[lang].scene_guide_items : TEXT[lang].guide_items;
+  items.forEach((text) => {
     const li = document.createElement("li");
     li.textContent = text;
     list.appendChild(li);
   });
 }
 
-function openGuide() { $("guide-screen").classList.remove("hidden"); }
+function openGuide() { renderGuide(); $("guide-screen").classList.remove("hidden"); }
 function closeGuide() { $("guide-screen").classList.add("hidden"); }
 
 // ---------------------------------------------------------------- device check
@@ -690,9 +979,13 @@ function handleDeviceMismatch(stroke) {
 
   if (DEVICE_CHECK_BLOCKS && noDrawingSaved) {
     // Stop: the wrong stroke is not kept, and the person must reload and choose again.
-    const i = current.strokes.indexOf(stroke);
-    if (i >= 0) current.strokes.splice(i, 1);
-    if (current.strokes.length === 0) { current.t0 = null; current.startedAt = null; }
+    if (stroke.isLasso) {
+      current.lasso = null;
+    } else {
+      const i = current.strokes.indexOf(stroke);
+      if (i >= 0) current.strokes.splice(i, 1);
+    }
+    resetTimeIfEmpty();
     redrawAll();
     updateButtons();
     showDeviceModal("mismatch_block", false);
@@ -707,11 +1000,28 @@ function handleDeviceMismatch(stroke) {
 }
 
 function updateButtons() {
-  const finished = session.drawings.length >= TOTAL;
+  const t = TEXT[lang];
+  const finished = session.drawings.length >= sessionTotal();
   const hasInk = !!current && current.strokes.length > 0;
-  $("next-btn").disabled = finished || !hasInk;
-  $("undo-btn").disabled = finished || !hasInk;
   $("download-btn").disabled = session.drawings.length === 0;
+  if (!isScene()) {
+    $("next-btn").textContent = t.next;
+    $("next-btn").disabled = finished || !hasInk;
+    $("undo-btn").disabled = finished || !hasInk;
+    return;
+  }
+  // Scene mode. Next: "Next step" until the last step, then "Next" (saves the canvas).
+  // It works when the current step has ink (or a loop in the lasso step); never during the timer.
+  const def = finished ? null : currentStepDef();
+  const timer = !!def && def.kind === "timer";
+  const lassoStep = !!def && def.kind === "lasso";
+  const stepDone = !!def && (lassoStep ? !!current.lasso : def.kind === "ink" && stepHasInk());
+  $("next-btn").textContent = !finished && !isLastStep() ? t.next_step : t.next;
+  $("next-btn").disabled = finished || !stepDone;
+  $("undo-btn").disabled = finished || timer || !(hasInk || (current && current.lasso));
+  $("redo-step-btn").disabled = finished || timer || !(lassoStep ? !!current.lasso : stepHasInk());
+  $("lasso-btn").disabled = finished || !lassoStep;
+  $("lasso-btn").classList.toggle("active", lassoStep && !!current.lassoArmed);
 }
 
 // ---------------------------------------------------------------- canvas
@@ -742,6 +1052,7 @@ function setInk(c) {
   c.lineJoin = "round";
   c.strokeStyle = INK_COLOR;
   c.fillStyle = INK_COLOR;
+  if (c.setLineDash) c.setLineDash([]);
 }
 
 // Page style: a CSS class on the canvas element. It is not drawn into the canvas pixels.
@@ -755,16 +1066,34 @@ function randomPageStyle() {
 
 // keepStyle: true when the same drawing is only fitted again (window resize), so the style does not change.
 function newDrawing(keepStyle) {
+  const keep = keepStyle && current;
+  stopSceneTimer();
+  if (isScene()) {
+    // The step list is filled before the canvas size is fixed, because its height takes space.
+    current = null;
+    renderSteps();
+  }
   const size = setupCanvas();
-  const pageStyle = keepStyle && current ? current.pageStyle : randomPageStyle();
-  const exampleSeen = keepStyle && current ? current.exampleSeen : false;
+  const pageStyle = keep ? keep.pageStyle : randomPageStyle();
+  const exampleSeen = keep ? keep.exampleSeen : false;
   setPageStyle(pageStyle);
   current = { startedAt: null, t0: null, canvas: size, pageStyle: pageStyle, strokes: [], undoCount: 0,
     exampleSeen: exampleSeen };
+  if (isScene()) {
+    current.step = 0;
+    current.lasso = null;
+    current.lassoArmed = false;
+    renderSteps();
+  }
   activeStroke = null;
   activePointerId = null;
   updateExample();
   updateButtons();
+}
+
+// When nothing is left on the canvas, time starts again at the next first touch.
+function resetTimeIfEmpty() {
+  if (current.strokes.length === 0 && !current.lasso) { current.t0 = null; current.startedAt = null; }
 }
 
 function pointFromEvent(e) {
@@ -778,9 +1107,13 @@ function pointFromEvent(e) {
 
 // Remove the stroke that is being drawn right now (used when a pen replaces a palm touch).
 function dropActiveStroke() {
-  const i = current.strokes.indexOf(activeStroke);
-  if (i >= 0) current.strokes.splice(i, 1);
-  if (current.strokes.length === 0) { current.t0 = null; current.startedAt = null; }
+  if (activeStroke.isLasso) {
+    current.lasso = current.previousLasso || null;   // a palm loop must not replace the real loop
+  } else {
+    const i = current.strokes.indexOf(activeStroke);
+    if (i >= 0) current.strokes.splice(i, 1);
+  }
+  resetTimeIfEmpty();
   activeStroke = null;
   activePointerId = null;
   redrawAll();
@@ -790,7 +1123,14 @@ function dropActiveStroke() {
 function onPointerDown(e) {
   if (!current) return;
   if (e.pointerType === "mouse" && e.button !== 0) return;
-  if (session.drawings.length >= TOTAL) return;
+  if (session.drawings.length >= sessionTotal()) return;
+
+  // Scene mode: no drawing during the timer; in the lasso step, only after "Lasso" is chosen.
+  const def = isScene() ? currentStepDef() : null;
+  if (def && (def.kind === "timer" || (def.kind === "lasso" && !current.lassoArmed))) {
+    e.preventDefault();
+    return;
+  }
 
   const penMode = session.devicePair === "tablet_pen";
 
@@ -832,7 +1172,23 @@ function onPointerDown(e) {
 
   if (exampleOnScreen()) current.exampleSeen = true;   // example_shown (requirements, section 5)
 
-  activeStroke = { device: deviceFromPointerType(e.pointerType), points: [pointFromEvent(e)] };
+  const device = deviceFromPointerType(e.pointerType);
+  if (def && def.kind === "lasso") {
+    // The loop is kept apart from the strokes; a new loop replaces the old one.
+    current.previousLasso = current.lasso;
+    activeStroke = { device: device, points: [pointFromEvent(e)], isLasso: true };
+    current.lasso = activeStroke;
+    redrawAll();
+    setLasso(ctx);
+    updateButtons();
+    return;
+  }
+  if (def) {
+    // Scene mode: each stroke knows its step (1, 2, 3) and its true group (1, 2, or null = not a symbol).
+    activeStroke = { device: device, step: current.step + 1, group: def.group, points: [pointFromEvent(e)] };
+  } else {
+    activeStroke = { device: device, points: [pointFromEvent(e)] };
+  }
   current.strokes.push(activeStroke);
 
   const p = activeStroke.points[0];
@@ -840,6 +1196,27 @@ function onPointerDown(e) {
   ctx.arc(p[0], p[1], ctx.lineWidth / 2, 0, Math.PI * 2);   // a dot, so a single tap is visible
   ctx.fill();
   updateButtons();
+}
+
+// Dashed line in the lasso color, on screen only.
+function setLasso(c) {
+  c.lineWidth = 2;
+  c.lineCap = "round";
+  c.lineJoin = "round";
+  c.strokeStyle = LASSO_COLOR;
+  c.setLineDash([8, 6]);
+}
+
+function drawLasso(c, loop) {
+  if (!loop || loop.points.length < 2) return;
+  c.save();
+  setLasso(c);
+  const pts = loop.points;
+  c.beginPath();
+  c.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]);
+  c.stroke();
+  c.restore();
 }
 
 function onPointerMove(e) {
@@ -876,6 +1253,14 @@ function onPointerEnd(e) {
   const finished = activeStroke;
   activeStroke = null;
   activePointerId = null;
+  if (finished && finished.isLasso) {
+    setInk(ctx);
+    if (finished.points.length < 3) current.lasso = current.previousLasso || null;   // a tap is not a loop
+    current.previousLasso = null;
+    resetTimeIfEmpty();
+    redrawAll();
+    updateButtons();
+  }
   if (finished && deviceMismatch(finished.device)) handleDeviceMismatch(finished);
 }
 
@@ -889,13 +1274,36 @@ document.addEventListener("gesturestart", (e) => e.preventDefault());   // iOS p
 // If the window changes size before the first stroke, fit the canvas again.
 window.addEventListener("resize", () => {
   if ($("draw-screen").classList.contains("hidden")) return;
-  if (current && current.strokes.length === 0) newDrawing(true);
+  if (current && current.strokes.length === 0 && !current.lasso && !current.step) newDrawing(true);
 });
 
 // ---------------------------------------------------------------- buttons
 
 function saveDrawing() {
   const i = session.drawings.length;
+  if (isScene()) {
+    // Scene canvas (requirements, section 9). No round and no picture.
+    const plan = session.order[i];
+    const canvasRecord = {
+      id: session.person + "_scene_" + pad(i + 1, 3),
+      person: session.person,
+      device_pair: session.devicePair,
+      case: plan.case,
+      started_at: current.startedAt,
+      canvas: current.canvas,
+      page_style: current.pageStyle,
+      example_shown: current.exampleSeen,
+      undo_count: current.undoCount,
+      prompt: plan.prompt,
+      symbols: plan.symbols,
+      strokes: current.strokes.map((s) => ({ device: s.device, step: s.step, group: s.group, points: s.points })),
+      lasso: plan.case === 8 && current.lasso ? current.lasso.points : null,
+    };
+    session.drawings.push(canvasRecord);
+    persistDrawing(canvasRecord);
+    queueProgress();
+    return;
+  }
   const drawing = {
     id: session.person + "_r" + session.round + "_" + pad(i + 1, 4),
     person: session.person,
@@ -931,10 +1339,22 @@ function renderImage(size, strokes) {
 }
 
 function onNext() {
-  if (!current || current.strokes.length === 0) return;
+  if (!current || current.strokes.length === 0 || activePointerId !== null) return;
+  if (isScene()) {
+    if ($("next-btn").disabled) return;
+    if (!isLastStep()) {                     // go to the next step; the canvas is saved after the last one
+      current.step += 1;
+      current.lassoArmed = false;
+      if (currentStepDef().kind === "timer") startSceneTimer();
+      renderSteps();
+      updateExample();
+      updateButtons();
+      return;
+    }
+  }
   saveDrawing();
   showLabel();
-  if (session.drawings.length < TOTAL) {
+  if (session.drawings.length < sessionTotal()) {
     newDrawing();
   } else {
     current = null;
@@ -962,31 +1382,83 @@ function drawStrokes(c, strokes) {
 function redrawAll() {
   ctx.clearRect(0, 0, current.canvas.width, current.canvas.height);
   drawStrokes(ctx, current.strokes);
+  if (current.lasso) drawLasso(ctx, current.lasso);
 }
 
 // Undo removes the last stroke. It is not saved. Times of the other strokes stay as recorded.
+// Scene mode: in the lasso step, Undo first removes the loop. If the last stroke belongs to an
+// earlier step, the page goes back to that step (case 1: the timer runs again after that step).
 function onUndo() {
-  if (!current || activePointerId !== null || current.strokes.length === 0) return;
+  if (!current || activePointerId !== null) return;
+  if (isScene()) {
+    const def = currentStepDef();
+    if (!def || def.kind === "timer") return;
+    if (def.kind === "lasso" && current.lasso) {
+      current.lasso = null;
+    } else if (current.strokes.length > 0) {
+      const removed = current.strokes.pop();
+      if (removed.step - 1 < current.step) {
+        current.step = removed.step - 1;
+        current.lassoArmed = false;
+      }
+    } else {
+      return;
+    }
+    current.undoCount += 1;
+    resetTimeIfEmpty();
+    redrawAll();
+    renderSteps();
+    updateExample();
+    updateButtons();
+    return;
+  }
+  if (current.strokes.length === 0) return;
   current.strokes.pop();
   current.undoCount += 1;
-  if (current.strokes.length === 0) {      // nothing left: time starts again at the next first touch
-    current.t0 = null;
-    current.startedAt = null;
-  }
+  resetTimeIfEmpty();                      // nothing left: time starts again at the next first touch
   redrawAll();
+  updateButtons();
+}
+
+// Scene mode: "Redo step" removes all strokes of the current step (or the loop in the lasso step).
+// Earlier steps stay. It is counted in undo_count.
+function onRedoStep() {
+  if (!isScene() || !current || activePointerId !== null) return;
+  const def = currentStepDef();
+  if (!def || def.kind === "timer") return;
+  if (def.kind === "lasso") {
+    if (!current.lasso) return;
+    current.lasso = null;
+  } else {
+    const before = current.strokes.length;
+    current.strokes = current.strokes.filter((s) => s.step !== current.step + 1);
+    if (current.strokes.length === before) return;
+  }
+  current.undoCount += 1;
+  resetTimeIfEmpty();
+  redrawAll();
+  updateButtons();
+}
+
+// Scene mode, lasso step: the next stroke is the loop.
+function onLasso() {
+  const def = currentStepDef();
+  if (!isScene() || !def || def.kind !== "lasso") return;
+  current.lassoArmed = !current.lassoArmed;
   updateButtons();
 }
 
 function onDownload() {
   const now = new Date();
-  const data = {
-    format_version: 1,
-    mode: "main",
-    exported_at: toLocalISO(now),
-    drawings: session.drawings,
-  };
-  const name = session.person + "_main_r" + session.round + "_" +
-    now.getFullYear() + "-" + pad(now.getMonth() + 1) + "-" + pad(now.getDate()) + ".json";
+  const date = now.getFullYear() + "-" + pad(now.getMonth() + 1) + "-" + pad(now.getDate());
+  let data, name;
+  if (isScene()) {
+    data = { format_version: 1, mode: "scene", exported_at: toLocalISO(now), canvases: session.drawings };
+    name = session.person + "_scene_" + date + ".json";
+  } else {
+    data = { format_version: 1, mode: "main", exported_at: toLocalISO(now), drawings: session.drawings };
+    name = session.person + "_main_r" + session.round + "_" + date + ".json";
+  }
   const blob = new Blob([JSON.stringify(data)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
@@ -999,10 +1471,12 @@ function onDownload() {
 }
 
 async function onStart() {
+  const mode = $("mode-select").value === "scene" ? "scene" : "main";
   const person = $("person-select").value;
   const chosenDevice = $("device-select").value;
-  const round = parseInt($("round-select").value, 10);
-  if (round === 2 && !round2Allowed()) return;   // should not happen: the option is disabled
+  const round = mode === "scene" ? 1 : parseInt($("round-select").value, 10);
+  if (!codesFor(mode).includes(person)) return;
+  if (mode === "main" && round === 2 && !round2Allowed()) return;   // should not happen: the option is disabled
   $("start-btn").disabled = true;          // no double tap while the saved session is loading
 
   // Ask for persistent storage (a user tap is needed in some browsers). The answer is not used.
@@ -1011,9 +1485,10 @@ async function onStart() {
   await storageReady;
   let saved = null;
   if (db) {
-    try { saved = await loadSession(sessionKey(person, round)); } catch (e) { storageOk = false; updateStorageNotes(); }
+    try { saved = await loadSession(sessionKey(person, round, mode)); } catch (e) { storageOk = false; updateStorageNotes(); }
   }
 
+  session.mode = mode;
   session.person = person;
   session.round = round;
   if (saved) {                              // continue: the device pair and the order are the saved ones
@@ -1022,7 +1497,7 @@ async function onStart() {
     session.drawings = saved.drawings;
   } else {
     session.devicePair = chosenDevice;
-    session.order = shuffle(
+    session.order = mode === "scene" ? makeScenePlan() : shuffle(
       SYMBOLS.flatMap((s) => Array.from({ length: DRAWINGS_PER_SYMBOL }, () => s))
     );
     session.drawings = [];
@@ -1035,16 +1510,17 @@ async function onStart() {
   $("start-screen").classList.add("hidden");
   $("draw-screen").classList.remove("hidden");
   showLabel();
-  if (session.drawings.length < TOTAL) {
+  if (session.drawings.length < sessionTotal()) {
     newDrawing();
-  } else {                                  // this round is already finished: only Download is possible
+  } else {                                  // this session is already finished: only Download is possible
     current = null;
     setPageStyle("blank");
     updateExample();
     updateButtons();
   }
-  // Short guide before the first drawing of a new round 1 session (not when continuing).
-  if (!saved && round === 1) openGuide();
+  // Short guide before the first drawing of a new main round 1 session or a new scene session
+  // (not when continuing).
+  if (!saved && (mode === "scene" || round === 1)) openGuide();
 }
 
 // Warn before leaving while a save is not finished, or when saving on the device does not work.
@@ -1061,6 +1537,9 @@ $("lang-btn").addEventListener("click", () => {
   try { localStorage.setItem("lang", lang); } catch (e) { /* ignore */ }
   applyLanguage();
 });
+$("mode-select").addEventListener("change", onModeChange);
+$("redo-step-btn").addEventListener("click", onRedoStep);
+$("lasso-btn").addEventListener("click", onLasso);
 $("person-select").addEventListener("change", refreshSelection);
 $("round-select").addEventListener("change", refreshSelection);
 $("device-select").addEventListener("change", updateStartButton);

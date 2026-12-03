@@ -6,7 +6,7 @@ This repository holds **only the page**. It never contains collected data, real 
 
 ## Status
 
-Work in progress. Main mode works (drawing, saving on the device, example pictures, guide, progress to the Google Sheet, round 2 switch from the Sheet). Not built yet: scene mode.
+Main mode works (drawing, saving on the device, example pictures, guide, progress to the Google Sheet, round 2 switch from the Sheet). Scene mode (the input-mode test set: 88 guided canvases per person, with steps, a timer for the long pause and a lasso) is built and tested in headless Chrome; not tested on real devices yet.
 
 ## Hosting
 
