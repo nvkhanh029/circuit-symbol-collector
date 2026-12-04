@@ -2,7 +2,7 @@
 // random page style, rendered picture, palm rejection (tablet + pen),
 // saving on the device (IndexedDB) and resume, example pictures with show/hide, short guide,
 // progress messages to the Google Sheet (piece 5), round 2 switch from the Sheet (piece 6),
-// scene mode for the input-mode test set (piece 7).
+// scene mode for the input-mode test set (piece 7), TEST code for a short scene practice run.
 
 "use strict";
 
@@ -67,9 +67,15 @@ const ROUND2_TIMEOUT_MS = 15000;
 // ---------------------------------------------------------------- scene mode settings
 
 // Scene mode (requirements, section 8): the input-mode test set. P7 does not draw it.
-const SCENE_CODES = ["P1", "P2", "P3", "P4", "P5", "P6", "O1", "O2"];
+// TEST: a short practice run of scene mode, to try the page or show it to a new person.
+// It has 1 canvas per case (8 canvases, one random symbol, text or doodle each), it is never saved
+// on the device, it sends no progress message, and every Start begins a new run.
+// Download still works (file name TEST_scene_...), so the scene file can be checked. Not real data.
+const SCENE_TEST_CODE = "TEST";
+const SCENE_CODES = ["P1", "P2", "P3", "P4", "P5", "P6", "O1", "O2", SCENE_TEST_CODE];
 const SCENE_CASE_COUNT = 8;
 const SCENE_TOTAL = SCENE_CASE_COUNT * SYMBOLS.length;   // 88 canvases per person
+const SCENE_TEST_TOTAL = SCENE_CASE_COUNT;               // 8 canvases in a TEST run
 
 // Case 1: the long pause. It must be longer than the longest natural pause inside one drawing
 // in round 1 (8.3 s).
@@ -147,6 +153,7 @@ const TEXT = {
     mode: "Chế độ",
     mode_main: "Chính (vẽ ký hiệu)",
     mode_scene: "Tình huống (theo từng bước)",
+    test_code: "TEST (chạy thử, không lưu)",
     redo_step: "Làm lại bước",
     lasso: "Khoanh vùng",
     next_step: "Bước tiếp",
@@ -241,6 +248,7 @@ const TEXT = {
     mode: "Mode",
     mode_main: "Main (draw symbols)",
     mode_scene: "Scene (step by step)",
+    test_code: "TEST (practice, not saved)",
     redo_step: "Redo step",
     lasso: "Lasso",
     next_step: "Next step",
@@ -353,7 +361,9 @@ function shuffle(list) {   // Fisher-Yates
 function isScene() { return session.mode === "scene"; }
 
 // Number of drawings (main) or canvases (scene) in the current session.
-function sessionTotal() { return isScene() ? SCENE_TOTAL : TOTAL; }
+// A TEST run of scene mode (never saved, no progress messages).
+function isTest() { return isScene() && session.person === SCENE_TEST_CODE; }
+function sessionTotal() { return isScene() ? (isTest() ? SCENE_TEST_TOTAL : SCENE_TOTAL) : TOTAL; }
 
 // Fill {name} placeholders in a text.
 function fill(text, values) {
@@ -446,7 +456,7 @@ async function loadSession(key) {
 
 // Called after a drawing is added to session.drawings. The person does not wait for it.
 function persistDrawing(drawing) {
-  if (!db || !storageOk) return;
+  if (!db || !storageOk || isTest()) return;   // a TEST run is never saved on the device
   const meta = {
     key: sessionKey(session.person, session.round, session.mode),
     mode: session.mode,
@@ -548,7 +558,7 @@ function storeProgressQueue() {
 }
 
 function queueProgress() {
-  if (!PROGRESS_URL) return;
+  if (!PROGRESS_URL || isTest()) return;        // a TEST run sends no progress
   progressQueue.push({
     person: session.person,
     mode: session.mode,
@@ -676,7 +686,7 @@ function fillSelects() {
 
   $("person-select").innerHTML = "";
   $("person-select").add(new Option(t.choose, ""));
-  codesFor(mode).forEach((c) => $("person-select").add(new Option(c, c)));
+  codesFor(mode).forEach((c) => $("person-select").add(new Option(c === SCENE_TEST_CODE ? t.test_code : c, c)));
   $("person-select").value = codesFor(mode).includes(person) ? person : "";
 
   $("device-select").innerHTML = "";
@@ -745,7 +755,7 @@ function showLabel() {
   $("progress").textContent = (i + 1) + " / " + total;
   if (isScene()) {
     const plan = session.order[i];
-    $("symbol-label").textContent = t.case_n.replace("{n}", plan.case);
+    $("symbol-label").textContent = (isTest() ? "TEST · " : "") + t.case_n.replace("{n}", plan.case);
     // The Lasso button is shown for the whole canvas of case 8 (it works only in the lasso step),
     // so the button row does not change while the person draws.
     $("lasso-btn").classList.toggle("hidden", plan.case !== 8);
@@ -783,8 +793,16 @@ function makeScenePlan() {
   return plan;
 }
 
+// TEST run: the first canvas of each case of a normal plan, so 1 canvas per case, cases in order.
+function makeTestPlan() {
+  const full = makeScenePlan();
+  const plan = [];
+  for (let c = 1; c <= SCENE_CASE_COUNT; c++) plan.push(full.find((p) => p.case === c));
+  return plan;
+}
+
 function currentPlan() {
-  if (!isScene() || session.drawings.length >= SCENE_TOTAL) return null;
+  if (!isScene() || session.drawings.length >= sessionTotal()) return null;
   return session.order[session.drawings.length];
 }
 
@@ -1269,7 +1287,12 @@ canvas.addEventListener("pointermove", onPointerMove);
 canvas.addEventListener("pointerup", onPointerEnd);
 canvas.addEventListener("pointercancel", onPointerEnd);
 canvas.addEventListener("contextmenu", (e) => e.preventDefault());
-document.addEventListener("gesturestart", (e) => e.preventDefault());   // iOS pinch zoom
+// No zoom anywhere on the page (requirements: no zoom). Double-tap zoom is stopped in style.css
+// (touch-action). Pinch zoom on iOS: Safari ignores user-scalable=no, so the gesture events are
+// cancelled, and a move with two or more fingers is cancelled too.
+document.addEventListener("gesturestart", (e) => e.preventDefault());
+document.addEventListener("gesturechange", (e) => e.preventDefault());
+document.addEventListener("touchmove", (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
 
 // If the window changes size before the first stroke, fit the canvas again.
 window.addEventListener("resize", () => {
@@ -1484,7 +1507,8 @@ async function onStart() {
 
   await storageReady;
   let saved = null;
-  if (db) {
+  const test = mode === "scene" && person === SCENE_TEST_CODE;
+  if (db && !test) {                        // a TEST run never continues: it always starts again
     try { saved = await loadSession(sessionKey(person, round, mode)); } catch (e) { storageOk = false; updateStorageNotes(); }
   }
 
@@ -1497,7 +1521,7 @@ async function onStart() {
     session.drawings = saved.drawings;
   } else {
     session.devicePair = chosenDevice;
-    session.order = mode === "scene" ? makeScenePlan() : shuffle(
+    session.order = test ? makeTestPlan() : mode === "scene" ? makeScenePlan() : shuffle(
       SYMBOLS.flatMap((s) => Array.from({ length: DRAWINGS_PER_SYMBOL }, () => s))
     );
     session.drawings = [];

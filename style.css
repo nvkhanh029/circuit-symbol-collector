@@ -14,6 +14,7 @@ html, body {
   user-select: none;
   -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;          /* no double-tap zoom anywhere (iOS); the canvas has none */
 }
 
 .hidden { display: none !important; }
