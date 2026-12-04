@@ -171,14 +171,14 @@ const TEXT = {
     ],
     // {S}, {S1}, {S2}: symbol names; {text}: the text to write; {doodle}: the doodle.
     scene_steps: {
-      1: ["Vẽ phần đầu của {S}, rồi nhấc bút lên.", "Chờ đến khi hết giờ.", "Vẽ nốt {S}, rồi giữ yên bút."],
-      2: ["Viết: {text}", "Vẽ {S} ngay cạnh chữ vừa viết, rồi giữ yên bút."],
-      3: ["Vẽ một đoạn dây dài, thẳng.", "Vẽ {S} ở đầu đoạn dây, rồi giữ yên bút."],
+      1: ["Vẽ một phần của {S}, rồi nhấc bút lên.", "Chờ đến khi hết giờ.", "Vẽ nốt {S}, giữ yên bút ở cuối."],
+      2: ["Viết: {text}", "Vẽ {S} ngay cạnh chữ vừa viết, giữ yên bút ở cuối."],
+      3: ["Vẽ một dây dẫn dài, thẳng (một đường kẻ ngang).", "Vẽ {S} ở đầu đoạn dây, giữ yên bút ở cuối."],
       4: ["Viết: {text}. Ở cuối chữ cái cuối cùng, giữ yên bút khoảng 1 giây."],
-      5: ["Vẽ một hình nhỏ không phải ký hiệu mạch điện (ví dụ {doodle}), rồi giữ yên bút."],
+      5: ["Vẽ một hình {doodle} - không phải ký hiệu mạch điện, giữ yên bút ở cuối."],
       6: ["Vẽ {S}. Ở cuối, giữ yên bút nhưng để tay hơi run một chút."],
-      7: ["Vẽ {S1}. Không giữ bút.", "Ngay sau đó, vẽ {S2} bên cạnh, rồi giữ yên bút."],
-      8: ["Vẽ một đoạn dây dài.", "Vẽ {S} trên đoạn dây. Không giữ bút.", "Bấm \"Khoanh vùng\" rồi vẽ một vòng quanh {S}. Vòng cắt qua đoạn dây cũng được."],
+      7: ["Vẽ {S1}. Không giữ bút.", "Ngay sau đó, vẽ {S2} bên cạnh, giữ yên bút ở cuối."],
+      8: ["Vẽ một đoạn dây dài (một đường kẻ ngang).", "Vẽ {S} trên đoạn dây. Không giữ bút.", "Bấm \"Khoanh vùng\" rồi vẽ một vòng quanh {S}. Vòng cắt qua đoạn dây cũng được."],
     },
     doodles: {
       star: "ngôi sao", heart: "trái tim", cloud: "đám mây", smiley_face: "mặt cười", spiral: "hình xoắn ốc",
