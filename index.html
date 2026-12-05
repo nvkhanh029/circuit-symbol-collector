@@ -61,10 +61,12 @@
     </header>
 
     <!-- Scene mode only: the steps of the current canvas. The current step is marked with a color,
-         not with bold text, so the panel height never changes while the person draws. -->
+         not with bold text, so the panel height never changes while the person draws.
+         Bold words inside the texts (the hold instructions) never change. -->
     <section id="step-panel" class="step-panel hidden">
       <ol id="step-list"></ol>
       <p id="hold-hint" class="note" data-i18n="hold_hint"></p>
+      <p id="wire-hint" class="note hidden" data-i18n="wire_hint"></p>
     </section>
 
     <div id="canvas-wrap" class="canvas-wrap">

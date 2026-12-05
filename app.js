@@ -159,7 +159,8 @@ const TEXT = {
     next_step: "Bước tiếp",
     case_n: "Tình huống {n} / 8",
     timer: "Chờ: {n} giây",
-    hold_hint: "\"Giữ yên bút\" = ở cuối nét, để bút hoặc ngón tay đứng yên khoảng 1 giây rồi mới nhấc lên.",
+    hold_hint: "**\"Giữ yên bút\"** = ở cuối nét, để bút hoặc ngón tay đứng yên khoảng 1 giây rồi mới nhấc lên.",
+    wire_hint: "Vẽ mỗi ký hiệu có một đoạn dây ngắn ở hai bên, như hình mẫu.",
     scene_guide_items: [
       "Bạn vẽ 88 trang ngắn cho dự án của nhóm: ký hiệu mạch điện cùng với chữ, dây dẫn và nét vẽ khác. Mất khoảng 20–30 phút.",
       "Chọn mã của bạn (trưởng nhóm đã gửi cho bạn) và thiết bị bạn đang dùng.",
@@ -170,15 +171,16 @@ const TEXT = {
       "Cuối mỗi lần vẽ, bấm \"Tải xuống\" và tải tệp lên thư mục Google Drive của nhóm. Trên iPhone hoặc iPad, đừng để trang không dùng quá 7 ngày.",
     ],
     // {S}, {S1}, {S2}: symbol names; {text}: the text to write; {doodle}: the doodle.
+    // **...** = bold on screen (the hold instructions).
     scene_steps: {
-      1: ["Vẽ một phần của {S}, rồi nhấc bút lên.", "Chờ đến khi hết giờ.", "Vẽ nốt {S}, giữ yên bút ở cuối."],
-      2: ["Viết: {text}", "Vẽ {S} ngay cạnh chữ vừa viết, giữ yên bút ở cuối."],
-      3: ["Vẽ một dây dẫn dài, thẳng (một đường kẻ ngang).", "Vẽ {S} ở đầu đoạn dây, giữ yên bút ở cuối."],
-      4: ["Viết: {text}. Ở cuối chữ cái cuối cùng, giữ yên bút khoảng 1 giây."],
-      5: ["Vẽ một hình {doodle} - không phải ký hiệu mạch điện, giữ yên bút ở cuối."],
-      6: ["Vẽ {S}. Ở cuối, giữ yên bút nhưng để tay hơi run một chút."],
-      7: ["Vẽ {S1}. Không giữ bút.", "Ngay sau đó, vẽ {S2} bên cạnh, giữ yên bút ở cuối."],
-      8: ["Vẽ một đoạn dây dài (một đường kẻ ngang).", "Vẽ {S} trên đoạn dây. Không giữ bút.", "Bấm \"Khoanh vùng\" rồi vẽ một vòng quanh {S}. Vòng cắt qua đoạn dây cũng được."],
+      1: ["Vẽ một phần của {S}, rồi nhấc bút lên.", "Chờ đến khi hết giờ.", "Vẽ nốt {S}, **giữ yên bút ở cuối**."],
+      2: ["Viết: {text}", "Vẽ {S} ngay cạnh chữ vừa viết, **giữ yên bút ở cuối**."],
+      3: ["Vẽ một dây dẫn dài, thẳng (một đường kẻ ngang).", "Vẽ {S} ở đầu đoạn dây, **giữ yên bút ở cuối**."],
+      4: ["Viết: {text}. Ở cuối chữ cái cuối cùng, **giữ yên bút khoảng 1 giây**."],
+      5: ["Vẽ một hình {doodle} - không phải ký hiệu mạch điện, **giữ yên bút ở cuối**."],
+      6: ["Vẽ {S}. Ở cuối, **giữ yên bút** nhưng để tay hơi run một chút."],
+      7: ["Vẽ {S1}. **Không giữ bút.**", "Ngay sau đó, vẽ {S2} bên cạnh, **giữ yên bút ở cuối**."],
+      8: ["Vẽ một đoạn dây dài (một đường kẻ ngang).", "Vẽ {S} trên đoạn dây. **Không giữ bút.**", "Bấm \"Khoanh vùng\" rồi vẽ một vòng quanh {S}. Vòng cắt qua đoạn dây cũng được."],
     },
     doodles: {
       star: "ngôi sao", heart: "trái tim", cloud: "đám mây", smiley_face: "mặt cười", spiral: "hình xoắn ốc",
@@ -254,7 +256,8 @@ const TEXT = {
     next_step: "Next step",
     case_n: "Case {n} / 8",
     timer: "Wait: {n} s",
-    hold_hint: "\"Hold\" = at the end of the line, keep your pen or finger still for about 1 second, then lift it.",
+    hold_hint: "**\"Hold\"** = at the end of the line, keep your pen or finger still for about 1 second, then lift it.",
+    wire_hint: "Draw every symbol with a short wire on both sides, as in the example picture.",
     scene_guide_items: [
       "You draw 88 short scenes for our project: circuit symbols together with text, wires and other ink. It takes about 20–30 minutes.",
       "Choose your code (the team lead sent it to you) and the device you are using.",
@@ -265,16 +268,16 @@ const TEXT = {
       "At the end of each sitting, press \"Download\" and upload the file to the team's Google Drive folder. On iPhone or iPad, do not leave the page unused for more than 7 days.",
     ],
     // {aS}: symbol name with "a" or "an"; {S}, {S1}, {S2}: symbol names; {text}: the text to write;
-    // {doodle}: the doodle with "a".
+    // {doodle}: the doodle with "a". **...** = bold on screen (the hold instructions).
     scene_steps: {
-      1: ["Draw the first part of {aS}, then lift your pen.", "Wait until the timer ends.", "Finish the {S}, then hold."],
-      2: ["Write: {text}", "Draw {aS} right next to the text, then hold."],
-      3: ["Draw a long straight wire.", "Draw {aS} at the end of the wire, then hold."],
-      4: ["Write: {text}. At the end of the last letter, keep your pen still for about 1 second."],
-      5: ["Draw a small doodle that is not a circuit symbol (for example {doodle}), then hold."],
-      6: ["Draw {aS}. At the end, hold, but let your hand move a little."],
-      7: ["Draw {aS1}. Do not hold.", "Right after, draw {aS2} next to it, then hold."],
-      8: ["Draw a long wire.", "Draw {aS} on the wire. Do not hold.", "Choose the lasso and draw a loop around the {S}. It is OK if the loop crosses the wire."],
+      1: ["Draw part of {aS}, then lift your pen.", "Wait until the timer ends.", "Finish the {S}, then **hold at the end**."],
+      2: ["Write: {text}", "Draw {aS} right next to the text, then **hold at the end**."],
+      3: ["Draw a long straight wire (a horizontal line).", "Draw {aS} at the end of the wire, then **hold at the end**."],
+      4: ["Write: {text}. At the end of the last letter, **keep your pen still for about 1 second**."],
+      5: ["Draw {doodle} (not a circuit symbol), then **hold at the end**."],
+      6: ["Draw {aS}. At the end, **hold**, but let your hand move a little."],
+      7: ["Draw {aS1}. **Do not hold.**", "Right after, draw {aS2} next to it, then **hold at the end**."],
+      8: ["Draw a long wire (a horizontal line).", "Draw {aS} on the wire. **Do not hold.**", "Choose the lasso and draw a loop around the {S}. It is OK if the loop crosses the wire."],
     },
     doodles: {
       star: "a star", heart: "a heart", cloud: "a cloud", smiley_face: "a smiley face", spiral: "a spiral",
@@ -368,6 +371,22 @@ function sessionTotal() { return isScene() ? (isTest() ? SCENE_TEST_TOTAL : SCEN
 // Fill {name} placeholders in a text.
 function fill(text, values) {
   return text.replace(/\{(\w+)\}/g, (m, k) => (values[k] !== undefined ? values[k] : m));
+}
+
+// Put a text into an element; parts between ** and ** are shown bold. Built with text nodes,
+// never innerHTML, so a text may contain any character (for example "<").
+function setRichText(el, text) {
+  el.replaceChildren();
+  String(text).split("**").forEach((part, k) => {
+    if (!part) return;
+    if (k % 2 === 1) {
+      const b = document.createElement("b");
+      b.textContent = part;
+      el.appendChild(b);
+    } else {
+      el.appendChild(document.createTextNode(part));
+    }
+  });
 }
 
 // Saved device names are always English (requirements, section 7).
@@ -655,7 +674,7 @@ window.addEventListener("online", checkRound2);
 function applyLanguage() {
   const t = TEXT[lang];
   document.documentElement.lang = lang;
-  document.querySelectorAll("[data-i18n]").forEach((el) => { el.textContent = t[el.dataset.i18n]; });
+  document.querySelectorAll("[data-i18n]").forEach((el) => { setRichText(el, t[el.dataset.i18n]); });
   $("lang-btn").textContent = t.lang_button;
   fillSelects();
   updateStorageNotes();
@@ -844,11 +863,13 @@ function renderSteps() {
   const plan = currentPlan();
   const list = $("step-list");
   list.innerHTML = "";
+  // The wire hint is shown only on canvases with a symbol (not cases 4 and 5).
+  $("wire-hint").classList.toggle("hidden", !plan || plan.symbols.length === 0);
   if (!plan) return;
   const step = current ? current.step : 0;
   stepTexts(plan).forEach((text, k) => {
     const li = document.createElement("li");
-    li.textContent = text;
+    setRichText(li, text);
     if (k < step) li.className = "done";
     if (k === step) li.className = "now";
     list.appendChild(li);
