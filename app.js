@@ -78,8 +78,8 @@ const SCENE_TOTAL = SCENE_CASE_COUNT * SYMBOLS.length;   // 88 canvases per pers
 const SCENE_TEST_TOTAL = SCENE_CASE_COUNT;               // 8 canvases in a TEST run
 
 // Case 1: the long pause. It must be longer than the longest natural pause inside one drawing
-// in round 1 (8.3 s).
-const SCENE_LONG_PAUSE_MS = 12000;
+// in rounds 1 and 2 (12.9 s; one 35.6 s pause is counted as an interruption).
+const SCENE_LONG_PAUSE_MS = 20000;
 
 // Texts of case 2 (written next to the symbol) and case 4 (handwriting, then hold), 11 each.
 // Each canvas gets one, in random order. They are saved as "prompt".
