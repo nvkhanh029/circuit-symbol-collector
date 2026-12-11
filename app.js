@@ -161,6 +161,7 @@ const TEXT = {
     timer: "Chờ: {n} giây",
     hold_hint: "**\"Giữ yên bút\"** = ở cuối nét, để bút hoặc ngón tay đứng yên khoảng 1 giây rồi mới nhấc lên.",
     wire_hint: "Vẽ mỗi ký hiệu có một đoạn dây ngắn ở hai bên, như hình mẫu.",
+    wire_hint_case3: "Không vẽ trùng lên đoạn dây.",
     scene_guide_items: [
       "Bạn vẽ 88 trang ngắn cho dự án của nhóm: ký hiệu mạch điện cùng với chữ, dây dẫn và nét vẽ khác. Mất khoảng 20–30 phút.",
       "Chọn mã của bạn (trưởng nhóm đã gửi cho bạn) và thiết bị bạn đang dùng.",
@@ -175,12 +176,12 @@ const TEXT = {
     scene_steps: {
       1: ["Vẽ một phần của {S}, rồi nhấc bút lên.", "Chờ đến khi hết giờ.", "Vẽ nốt {S}, **giữ yên bút ở cuối**."],
       2: ["Viết: {text}", "Vẽ {S} ngay cạnh chữ vừa viết, **giữ yên bút ở cuối**."],
-      3: ["Vẽ một dây dẫn dài, thẳng (một đường kẻ ngang).", "Vẽ {S} ở đầu đoạn dây, **giữ yên bút ở cuối**."],
+      3: ["Vẽ một dây dẫn dài, thẳng (một đường kẻ ngang).", "Vẽ {S} nối liền vào một đầu của đoạn dây (chạm vào dây), **giữ yên bút ở cuối**."],
       4: ["Viết: {text}. Ở cuối chữ cái cuối cùng, **giữ yên bút khoảng 1 giây**."],
       5: ["Vẽ một hình {doodle} - không phải ký hiệu mạch điện, **giữ yên bút ở cuối**."],
       6: ["Vẽ {S}. Ở cuối, **giữ yên bút** nhưng để tay hơi run một chút."],
       7: ["Vẽ {S1}. **Không giữ bút.**", "Ngay sau đó, vẽ {S2} bên cạnh, **giữ yên bút ở cuối**."],
-      8: ["Vẽ một đoạn dây dài (một đường kẻ ngang).", "Vẽ {S} trên đoạn dây. **Không giữ bút.**", "Bấm \"Khoanh vùng\" rồi vẽ một vòng quanh {S}. Vòng cắt qua đoạn dây cũng được."],
+      8: ["Vẽ một đoạn dây dài nằm ngang khung vẽ.", "Vẽ đầy đủ {S} (theo mẫu) trên đoạn dây, kèm đoạn dây ngắn của chính nó ở hai bên. **Không giữ bút.**", "Bấm \"Khoanh vùng\" rồi vẽ một vòng quanh {S}. Vòng cắt qua đoạn dây cũng được."],
     },
     doodles: {
       star: "ngôi sao", heart: "trái tim", cloud: "đám mây", smiley_face: "mặt cười", spiral: "hình xoắn ốc",
@@ -258,6 +259,7 @@ const TEXT = {
     timer: "Wait: {n} s",
     hold_hint: "**\"Hold\"** = at the end of the line, keep your pen or finger still for about 1 second, then lift it.",
     wire_hint: "Draw every symbol with a short wire on both sides, as in the example picture.",
+    wire_hint_case3: "Do not draw over the wire.",
     scene_guide_items: [
       "You draw 88 short scenes for our project: circuit symbols together with text, wires and other ink. It takes about 20–30 minutes.",
       "Choose your code (the team lead sent it to you) and the device you are using.",
@@ -272,12 +274,12 @@ const TEXT = {
     scene_steps: {
       1: ["Draw part of {aS}, then lift your pen.", "Wait until the timer ends.", "Finish the {S}, then **hold at the end**."],
       2: ["Write: {text}", "Draw {aS} right next to the text, then **hold at the end**."],
-      3: ["Draw a long straight wire (a horizontal line).", "Draw {aS} at the end of the wire, then **hold at the end**."],
+      3: ["Draw a long straight wire (a horizontal line).", "Draw {aS} starting at the end of the wire, touching it, then **hold at the end**."],
       4: ["Write: {text}. At the end of the last letter, **keep your pen still for about 1 second**."],
       5: ["Draw {doodle} (not a circuit symbol), then **hold at the end**."],
       6: ["Draw {aS}. At the end, **hold**, but let your hand move a little."],
       7: ["Draw {aS1}. **Do not hold.**", "Right after, draw {aS2} next to it, then **hold at the end**."],
-      8: ["Draw a long wire (a horizontal line).", "Draw {aS} on the wire. **Do not hold.**", "Choose the lasso and draw a loop around the {S}. It is OK if the loop crosses the wire."],
+      8: ["Draw a long wire across the whole canvas (a horizontal line).", "Draw the whole {S} on the wire, with its own short wires. **Do not hold.**", "Choose the lasso and draw a loop around the {S}. It is OK if the loop crosses the wire."],
     },
     doodles: {
       star: "a star", heart: "a heart", cloud: "a cloud", smiley_face: "a smiley face", spiral: "a spiral",
@@ -866,6 +868,8 @@ function renderSteps() {
   // The wire hint is shown only on canvases with a symbol (not cases 4 and 5).
   $("wire-hint").classList.toggle("hidden", !plan || plan.symbols.length === 0);
   if (!plan) return;
+  // Case 3: the wire of step 1 is already the wire on one side of the symbol.
+  setRichText($("wire-hint"), plan.case === 3 ? TEXT[lang].wire_hint_case3 : TEXT[lang].wire_hint);
   const step = current ? current.step : 0;
   stepTexts(plan).forEach((text, k) => {
     const li = document.createElement("li");
