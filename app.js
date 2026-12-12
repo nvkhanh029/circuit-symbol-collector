@@ -181,7 +181,7 @@ const TEXT = {
       5: ["Vẽ một hình {doodle} - không phải ký hiệu mạch điện, **giữ yên bút ở cuối**."],
       6: ["Vẽ {S}. Ở cuối, **giữ yên bút** nhưng để tay hơi run một chút."],
       7: ["Vẽ {S1}. **Không giữ bút.**", "Ngay sau đó, vẽ {S2} bên cạnh, **giữ yên bút ở cuối**."],
-      8: ["Vẽ một đoạn dây dài nằm ngang khung vẽ.", "Vẽ đầy đủ {S} (theo mẫu) trên đoạn dây, kèm đoạn dây ngắn của chính nó ở hai bên. **Không giữ bút.**", "Bấm \"Khoanh vùng\" rồi vẽ một vòng quanh {S}. Vòng cắt qua đoạn dây cũng được."],
+      8: ["Vẽ một đoạn dây dài nằm ngang, từ mép trái sang mép phải khung vẽ.", "Vẽ đầy đủ {S} (theo mẫu) đè lên khoảng giữa đoạn dây (không trùng), kèm đoạn dây ngắn của chính nó ở hai bên. **Không giữ bút.**", "Bấm \"Khoanh vùng\" rồi vẽ một vòng quanh {S}. Vòng cắt qua đoạn dây cũng được."],
     },
     doodles: {
       star: "ngôi sao", heart: "trái tim", cloud: "đám mây", smiley_face: "mặt cười", spiral: "hình xoắn ốc",
@@ -279,7 +279,7 @@ const TEXT = {
       5: ["Draw {doodle} (not a circuit symbol), then **hold at the end**."],
       6: ["Draw {aS}. At the end, **hold**, but let your hand move a little."],
       7: ["Draw {aS1}. **Do not hold.**", "Right after, draw {aS2} next to it, then **hold at the end**."],
-      8: ["Draw a long wire across the whole canvas (a horizontal line).", "Draw the whole {S} on the wire, with its own short wires. **Do not hold.**", "Choose the lasso and draw a loop around the {S}. It is OK if the loop crosses the wire."],
+      8: ["Draw a long wire across the whole canvas (a horizontal line).", "Draw the whole {S} on top of the middle of the wire (no need to line it up exactly), with its own short wires. **Do not hold.**", "Choose the lasso and draw a loop around the {S}. It is OK if the loop crosses the wire."],
     },
     doodles: {
       star: "a star", heart: "a heart", cloud: "a cloud", smiley_face: "a smiley face", spiral: "a spiral",
