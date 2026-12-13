@@ -72,7 +72,41 @@ const ROUND2_TIMEOUT_MS = 15000;
 // on the device, it sends no progress message, and every Start begins a new run.
 // Download still works (file name TEST_scene_...), so the scene file can be checked. Not real data.
 const SCENE_TEST_CODE = "TEST";
-const SCENE_CODES = ["P1", "P2", "P3", "P4", "P5", "P6", "O1", "O2", SCENE_TEST_CODE];
+// Redo run: a person redraws a fixed list of canvases of their scene session (P6, 7 Dec: case 8 drawn
+// with the old texts, and 11 canvases without the hold). Like TEST: never saved on the device, no
+// progress message, every Start begins again, and Download works (file <person>_scene_redo_<date>.json).
+// Each canvas has the case, symbols and prompt of the old canvas; it is saved with id <person>_redo_001...
+// and redo_of = the id of the old canvas it replaces.
+const SCENE_REDO = {
+  P6_REDO: {
+    person: "P6",
+    items: [
+      redoItem("P6_scene_031", 3, ["capacitor"], null),
+      redoItem("P6_scene_046", 5, [], "house"),
+      redoItem("P6_scene_047", 5, [], "heart"),
+      redoItem("P6_scene_048", 5, [], "zigzag"),
+      redoItem("P6_scene_049", 5, [], "spiral"),
+      redoItem("P6_scene_050", 5, [], "tree"),
+      redoItem("P6_scene_051", 5, [], "cloud"),
+      redoItem("P6_scene_052", 5, [], "fish"),
+      redoItem("P6_scene_063", 6, ["battery"], null),
+      redoItem("P6_scene_072", 7, ["cell", "capacitor"], null),
+      redoItem("P6_scene_075", 7, ["switch_closed", "battery"], null),
+      redoItem("P6_scene_078", 8, ["lamp"], null),
+      redoItem("P6_scene_079", 8, ["ammeter"], null),
+      redoItem("P6_scene_080", 8, ["switch_open"], null),
+      redoItem("P6_scene_081", 8, ["voltmeter"], null),
+      redoItem("P6_scene_082", 8, ["cell"], null),
+      redoItem("P6_scene_083", 8, ["resistor"], null),
+      redoItem("P6_scene_084", 8, ["resistor_variable"], null),
+      redoItem("P6_scene_085", 8, ["capacitor"], null),
+      redoItem("P6_scene_086", 8, ["battery"], null),
+      redoItem("P6_scene_087", 8, ["diode"], null),
+      redoItem("P6_scene_088", 8, ["switch_closed"], null),
+    ],
+  },
+};
+const SCENE_CODES = ["P1", "P2", "P3", "P4", "P5", "P6", "O1", "O2", SCENE_TEST_CODE].concat(Object.keys(SCENE_REDO));
 const SCENE_CASE_COUNT = 8;
 const SCENE_TOTAL = SCENE_CASE_COUNT * SYMBOLS.length;   // 88 canvases per person
 const SCENE_TEST_TOTAL = SCENE_CASE_COUNT;               // 8 canvases in a TEST run
@@ -154,6 +188,8 @@ const TEXT = {
     mode_main: "Chính (vẽ ký hiệu)",
     mode_scene: "Tình huống (theo từng bước)",
     test_code: "TEST (chạy thử, không lưu)",
+    redo_code: "{p} – vẽ lại (không lưu)",
+    redo_label: "Vẽ lại · ",
     redo_step: "Làm lại bước",
     lasso: "Khoanh vùng",
     next_step: "Bước tiếp",
@@ -252,6 +288,8 @@ const TEXT = {
     mode_main: "Main (draw symbols)",
     mode_scene: "Scene (step by step)",
     test_code: "TEST (practice, not saved)",
+    redo_code: "{p} – redo (not saved)",
+    redo_label: "Redo · ",
     redo_step: "Redo step",
     lasso: "Lasso",
     next_step: "Next step",
@@ -368,7 +406,21 @@ function isScene() { return session.mode === "scene"; }
 // Number of drawings (main) or canvases (scene) in the current session.
 // A TEST run of scene mode (never saved, no progress messages).
 function isTest() { return isScene() && session.person === SCENE_TEST_CODE; }
-function sessionTotal() { return isScene() ? (isTest() ? SCENE_TEST_TOTAL : SCENE_TOTAL) : TOTAL; }
+// A redo run of scene mode (never saved, no progress messages), or null.
+function redoRun() { return isScene() ? SCENE_REDO[session.person] || null : null; }
+function isUnsaved() { return isTest() || !!redoRun(); }
+// The person code saved in the data (a redo run saves the person it belongs to).
+function personCode() { return redoRun() ? redoRun().person : session.person; }
+function sessionTotal() {
+  if (!isScene()) return TOTAL;
+  if (isTest()) return SCENE_TEST_TOTAL;
+  return redoRun() ? redoRun().items.length : SCENE_TOTAL;
+}
+
+// One canvas of a redo run: the same case, symbols and prompt as the old canvas.
+function redoItem(oldId, sceneCase, labels, prompt) {
+  return { case: sceneCase, symbols: labels.map((l, i) => ({ group: i + 1, label: l })), prompt: prompt, redo_of: oldId };
+}
 
 // Fill {name} placeholders in a text.
 function fill(text, values) {
@@ -477,7 +529,7 @@ async function loadSession(key) {
 
 // Called after a drawing is added to session.drawings. The person does not wait for it.
 function persistDrawing(drawing) {
-  if (!db || !storageOk || isTest()) return;   // a TEST run is never saved on the device
+  if (!db || !storageOk || isUnsaved()) return;   // a TEST or redo run is never saved on the device
   const meta = {
     key: sessionKey(session.person, session.round, session.mode),
     mode: session.mode,
@@ -579,7 +631,7 @@ function storeProgressQueue() {
 }
 
 function queueProgress() {
-  if (!PROGRESS_URL || isTest()) return;        // a TEST run sends no progress
+  if (!PROGRESS_URL || isUnsaved()) return;     // a TEST or redo run sends no progress
   progressQueue.push({
     person: session.person,
     mode: session.mode,
@@ -707,7 +759,7 @@ function fillSelects() {
 
   $("person-select").innerHTML = "";
   $("person-select").add(new Option(t.choose, ""));
-  codesFor(mode).forEach((c) => $("person-select").add(new Option(c === SCENE_TEST_CODE ? t.test_code : c, c)));
+  codesFor(mode).forEach((c) => $("person-select").add(new Option(c === SCENE_TEST_CODE ? t.test_code : SCENE_REDO[c] ? t.redo_code.replace("{p}", SCENE_REDO[c].person) : c, c)));
   $("person-select").value = codesFor(mode).includes(person) ? person : "";
 
   $("device-select").innerHTML = "";
@@ -776,7 +828,7 @@ function showLabel() {
   $("progress").textContent = (i + 1) + " / " + total;
   if (isScene()) {
     const plan = session.order[i];
-    $("symbol-label").textContent = (isTest() ? "TEST · " : "") + t.case_n.replace("{n}", plan.case);
+    $("symbol-label").textContent = (isTest() ? "TEST · " : redoRun() ? t.redo_label : "") + t.case_n.replace("{n}", plan.case);
     // The Lasso button is shown for the whole canvas of case 8 (it works only in the lasso step),
     // so the button row does not change while the person draws.
     $("lasso-btn").classList.toggle("hidden", plan.case !== 8);
@@ -1333,8 +1385,8 @@ function saveDrawing() {
     // Scene canvas (requirements, section 9). No round and no picture.
     const plan = session.order[i];
     const canvasRecord = {
-      id: session.person + "_scene_" + pad(i + 1, 3),
-      person: session.person,
+      id: personCode() + (redoRun() ? "_redo_" : "_scene_") + pad(i + 1, 3),
+      person: personCode(),
       device_pair: session.devicePair,
       case: plan.case,
       started_at: current.startedAt,
@@ -1347,6 +1399,7 @@ function saveDrawing() {
       strokes: current.strokes.map((s) => ({ device: s.device, step: s.step, group: s.group, points: s.points })),
       lasso: plan.case === 8 && current.lasso ? current.lasso.points : null,
     };
+    if (redoRun()) canvasRecord.redo_of = plan.redo_of;
     session.drawings.push(canvasRecord);
     persistDrawing(canvasRecord);
     queueProgress();
@@ -1502,7 +1555,7 @@ function onDownload() {
   let data, name;
   if (isScene()) {
     data = { format_version: 1, mode: "scene", exported_at: toLocalISO(now), canvases: session.drawings };
-    name = session.person + "_scene_" + date + ".json";
+    name = personCode() + (redoRun() ? "_scene_redo_" : "_scene_") + date + ".json";
   } else {
     data = { format_version: 1, mode: "main", exported_at: toLocalISO(now), drawings: session.drawings };
     name = session.person + "_main_r" + session.round + "_" + date + ".json";
@@ -1533,7 +1586,8 @@ async function onStart() {
   await storageReady;
   let saved = null;
   const test = mode === "scene" && person === SCENE_TEST_CODE;
-  if (db && !test) {                        // a TEST run never continues: it always starts again
+  const redo = mode === "scene" ? SCENE_REDO[person] || null : null;
+  if (db && !test && !redo) {               // a TEST or redo run never continues: it always starts again
     try { saved = await loadSession(sessionKey(person, round, mode)); } catch (e) { storageOk = false; updateStorageNotes(); }
   }
 
@@ -1546,7 +1600,7 @@ async function onStart() {
     session.drawings = saved.drawings;
   } else {
     session.devicePair = chosenDevice;
-    session.order = test ? makeTestPlan() : mode === "scene" ? makeScenePlan() : shuffle(
+    session.order = redo ? redo.items.slice() : test ? makeTestPlan() : mode === "scene" ? makeScenePlan() : shuffle(
       SYMBOLS.flatMap((s) => Array.from({ length: DRAWINGS_PER_SYMBOL }, () => s))
     );
     session.drawings = [];
